@@ -1,0 +1,77 @@
+<!-- Use modern HTML rendering. -->
+<!doctype html>
+<!-- Identify the page language. -->
+<html lang="en">
+<!-- Set the metadata and load the sketch. -->
+<head>
+  <!-- Allow typographic punctuation in the interface. -->
+  <meta charset="utf-8">
+  <!-- Fit the interface to mobile screens. -->
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Name the project in the browser tab. -->
+  <title>Night Signal</title>
+  <!-- Load the project styles. -->
+  <link rel="stylesheet" href="style.css">
+  <!-- Load the pinned p5.js library before the project code. -->
+  <script defer src="https://cdn.jsdelivr.net/npm/p5@2.4.0/lib/p5.min.js"></script>
+  <!-- Register the project's setup and draw functions. -->
+  <script defer src="sketch.js"></script>
+</head>
+<!-- Present the visual scene and its circuit controls. -->
+<body>
+  <!-- Keep the project centered and readable. -->
+  <main>
+    <!-- Introduce the circuit's interaction. -->
+    <header>
+      <!-- Identify the assignment and its connection type. -->
+      <p class="eyebrow">HCDE 439 / Arduino × Web Serial</p>
+      <!-- Name the coastal beacon. -->
+      <h1>Night Signal</h1>
+      <!-- Explain how the physical inputs change the page. -->
+      <p>Shade the photoresistor to bring out the stars. Press the Arduino button to send a flare from the lighthouse.</p>
+    </header>
+    <!-- Pair the canvas with the live controls. -->
+    <div class="station">
+      <!-- Provide the parent element for p5's canvas. -->
+      <div id="sky"></div>
+      <!-- Present USB state, brightness, and hardware feedback. -->
+      <section class="controls" aria-label="Night Signal controls">
+        <!-- Name the control panel. -->
+        <h2>Beacon controls</h2>
+        <!-- Announce changes in connection status. -->
+        <p id="status" role="status">Loading sketch…</p>
+        <!-- Open the browser's serial port chooser. -->
+        <button id="connect" type="button" disabled>Connect Arduino</button>
+        <!-- Let visitors explore simulated inputs. -->
+        <button id="preview" type="button" disabled>Preview without Arduino</button>
+        <!-- Set the brightness by mouse, touch, or arrow keys. -->
+        <label for="brightness">Red LED brightness <output id="requested" for="brightness">0%</output></label>
+        <!-- Express the requested brightness as an 8-bit PWM value. -->
+        <input id="brightness" type="range" min="0" max="255" value="0">
+        <!-- Display the values reported by the circuit or preview. -->
+        <dl>
+          <!-- Label the raw sensor value. -->
+          <dt>Ambient light</dt>
+          <!-- Show the latest ADC code. -->
+          <dd id="reading">—</dd>
+          <!-- Label the red LED telemetry. -->
+          <dt>Applied LED duty</dt>
+          <!-- Show the duty value confirmed by the Arduino. -->
+          <dd id="applied">—</dd>
+        </dl>
+        <!-- Show these simulated inputs only in preview. -->
+        <div id="preview-controls" hidden>
+          <!-- Identify the substitute for the photoresistor. -->
+          <label for="preview-light">Simulated ambient light</label>
+          <!-- Let the visitor cover or expose a virtual sensor. -->
+          <input id="preview-light" type="range" min="0" max="1023" value="720">
+          <!-- Substitute a web click for the physical button. -->
+          <button id="preview-press" type="button">Simulate Arduino button</button>
+        </div>
+      </section>
+    </div>
+    <!-- Explain what the hardware path requires. -->
+    <p class="note">For USB control, open on HTTPS or localhost in desktop Chrome or Edge. Close Arduino Serial Monitor before connecting.</p>
+  </main>
+</body>
+</html>

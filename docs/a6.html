@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Night Signal uses Web Serial to connect a p5.js lighthouse scene to an Arduino photoresistor, push button, and red LED.">
+  <title>A6: Night Signal · Runkai Zhang</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <nav aria-label="Portfolio"><a href="index.html">← All assignments</a></nav>
+  <header>
+    <p class="eyebrow">HCDE 439 · Assignment 6</p>
+    <h1>Night Signal</h1>
+    <p>A lighthouse scene with a physical light sensor and flare button, and a red LED controlled from the browser.</p>
+    <p><a href="projects/night-signal/index.html">Open the interactive p5.js project</a></p>
+  </header>
+  <main>
+    <article>
+      <h2>Interaction</h2>
+      <p>Shading the photoresistor darkens the sky and makes the stars easier to see. Pressing the physical button launches an amber ring from the lighthouse. The page’s Red LED brightness slider controls the separate red LED on the breadboard. Drag the slider or focus it and use the arrow keys. The applied-duty readout comes back from the Arduino.</p>
+
+      <h2>Schematic</h2>
+      <figure>
+        <img src="projects/night-signal/schematic.png" width="1712" height="778" alt="The Uno 5V pin feeds a photoresistor, the A0 junction, and a 10 kilohm resistor to ground. D2 connects to a normally open button to ground. D9 connects to a 330 ohm resistor and a red LED to ground.">
+        <figcaption>The 10 kΩ resistor and photoresistor form the A0 voltage divider. D2 uses the Uno’s internal pull-up so the button only needs a connection to ground. The 330 Ω resistor limits the LED current from D9. <a href="projects/night-signal/night_signal.kicad_sch">KiCad source</a></figcaption>
+      </figure>
+
+      <h2>Breadboard circuit</h2>
+      <figure>
+        <img src="projects/night-signal/circuit-photo.jpg" width="1125" height="1500" alt="The assembled breadboard next to a USB-powered ELEGOO Uno R3, with a red LED at the far end, a photoresistor in the middle, and a push button at the near end.">
+        <figcaption>The assembled circuit. The photoresistor and its 10 kΩ resistor share the A0 junction, the push button switches D2 to ground, and the red LED is wired in series with 330 Ω so D9 can drive it safely.</figcaption>
+      </figure>
+      <p>Join the photoresistor and the 10 kΩ resistor at A0. Place the push button across the breadboard center gap and connect D2 and GND to diagonally opposite legs. Connect the red LED’s long anode lead to the 330 Ω resistor and its short cathode lead to ground.</p>
+      <p>Parts are from the ELEGOO kit. The circuit uses the Uno R3, a breadboard, jumpers, a photoresistor, a momentary push button, a red LED, a 10 kΩ resistor, a 330 Ω resistor, and the USB data cable. Check the continuity of the breadboard rails and which switch legs are connected when the button is released before powering the Uno.</p>
+
+      <h2>Calculations</h2>
+      <p><strong>Ambient light.</strong> With the photoresistor above the A0 junction, V<sub>A0</sub> = 5 V × 10 kΩ / (R<sub>LDR</sub> + 10 kΩ). More light lowers the photoresistor’s resistance and increases the voltage at A0. A photoresistor resistance of 10 kΩ would produce about 2.50 V. The value is an example based on the divider equation.</p>
+      <p><strong>ADC and sky color.</strong> The Uno’s 10-bit ADC has 2<sup>10</sup> = 1024 codes, numbered 0 through 1023. With the default nominal 5 V reference, one step is about 5 V / 1024 = 4.88 mV, and 2.50 V is approximately code 512. The sketch divides by the largest code, 1023, to blend the sky between its dark and bright colors. A reading of 512 gives a blend fraction near 0.50. The displayed value is a raw ADC code.</p>
+      <p><strong>Red LED.</strong> Using a nominal 5 V HIGH, an assumed red LED forward drop of 2.0 V, and a target near 9 mA gives R = (5.0 V − 2.0 V) / 0.009 A ≈ 333 Ω. The kit’s 330 Ω resistor gives an estimated 9.1 mA when D9 is HIGH. The slider sends an integer from 0 to 255. At 128, the nominal PWM duty cycle is 128 / 255 ≈ 50%, so the estimated time-averaged current is about 4.6 mA. Both current values are predictions.</p>
+
+      <h2>Firmware and browser code</h2>
+      <p>The Uno sends a line containing <code>adc,pressCount,appliedPwm</code> about every 40 ms (1000 / 40 = 25 reports per second). The button pulls D2 LOW and must remain stable for 25 ms to count as a press. The page uses the first count as its baseline and animates a flare when the counter changes. In the other direction, the page sends the current brightness as a newline-terminated integer. The board starts with the LED off and turns it off if it goes one second without a valid command.</p>
+      <p><a href="projects/night-signal/night_signal.ino">Full Arduino firmware</a> · <a href="projects/night-signal/sketch.js">Commented p5.js and Web Serial code</a></p>
+      <pre><code>// Read inputs, handle output commands, and report state continuously.
+void loop() {
+  // Reuse one timestamp for all work in this pass.
+  unsigned long now = millis();
+  // Set the LED from complete commands received from the browser.
+  readCommands(now);
+  // Turn off a lit LED if browser commands stop arriving.
+  if (appliedPwm != 0 &amp;&amp; now - commandedAt &gt;= commandTimeout) {
+    // Clear the output after the command timeout.
+    setLed(0);
+  }
+  // Look for a new physical button press.
+  sampleButton(now);
+  // Send a report when the 40-millisecond interval has elapsed.
+  if (now - reportedAt &gt;= reportInterval) {
+    // Start timing the next report.
+    reportedAt = now;
+    // Send the 10-bit light reading first.
+    Serial.print(analogRead(lightPin));
+    // Separate the light reading from the press count.
+    Serial.print(&#x27;,&#x27;);
+    // Send the cumulative count of debounced presses.
+    Serial.print(pressCount);
+    // Separate the press count from the applied PWM.
+    Serial.print(&#x27;,&#x27;);
+    // Finish the report with the applied brightness and a line ending.
+    Serial.println(appliedPwm);
+  }
+}</code></pre>
+
+      <h2>Operation</h2>
+      <figure>
+        <video controls playsinline preload="metadata" width="1920" height="1080" style="width: 100%; height: auto;" aria-label="Night Signal circuit and webpage demonstration">
+          <source src="projects/night-signal/circuit-operation.mp4" type="video/mp4">
+          <a href="projects/night-signal/circuit-operation.mp4">Download the circuit demonstration</a>
+        </video>
+        <figcaption>Recorded on the USB-connected build. A flashlight brightens the p5.js sky around 0:30. The webpage slider lights the physical red LED around 0:39. A press on the breadboard button sends a flare from the lighthouse around 0:51.</figcaption>
+      </figure>
+      <p>To run the physical build, upload <code>night_signal.ino</code> to an Arduino Uno, close Serial Monitor, and open the project in desktop Chrome or Edge over HTTPS or localhost. Click Connect Arduino and choose the board. Cover the sensor, press the breadboard button, then move the slider from 0% to 100% to check the red LED and compare the requested and reported duty cycles.</p>
+
+      <h2>Credits</h2>
+      <p>Lighthouse visual created with GPT-6.2 Sol (medium reasoning).</p>
+      <p>References include <a href="https://docs.arduino.cc/tutorials/uno-rev3/AnalogInput/">Arduino’s analog input tutorial</a>, <a href="https://developer.chrome.com/docs/capabilities/serial/">Chrome’s Web Serial documentation</a>, and <a href="https://p5js.org/download/">p5.js</a>.</p>
+    </article>
+  </main>
+</body>
+</html>

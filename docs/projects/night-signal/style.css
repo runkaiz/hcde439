@@ -1,0 +1,64 @@
+/* Set shared colors and a system font stack. */
+:root {
+  /* Match native form controls to the scene's dark background. */
+  color-scheme: dark;
+  /* Use a muted navy backdrop for the interface. */
+  background: #111b2b;
+  /* Keep body text legible against the dark background. */
+  color: #f7e8ce;
+  /* Use system fonts for controls and explanatory copy. */
+  font: 100%/1.5 system-ui, sans-serif;
+}
+/* Include borders and padding in set dimensions. */
+*, *::before, *::after { box-sizing: border-box; }
+/* Center the project without losing usable mobile width. */
+main { width: min(74rem, calc(100% - 2rem)); margin: 2.75rem auto; }
+/* Keep the title close to the introduction. */
+header { margin-bottom: 1.65rem; }
+/* Give the course label a compact, muted treatment. */
+.eyebrow { color: #f5c887; font: 0.8rem/1.5 ui-monospace, monospace; letter-spacing: 0.08em; text-transform: uppercase; }
+/* Use warm, broad display type for the scene title. */
+h1 { margin: 0; font: 500 clamp(3rem, 8vw, 6rem)/1 Georgia, serif; letter-spacing: -0.04em; }
+/* Limit the introduction to a comfortable reading width. */
+header p:last-child { max-width: 58ch; margin-bottom: 0; }
+/* Put the panel beside the scene where space allows. */
+.station { display: grid; grid-template-columns: minmax(0, 1fr) minmax(17.5rem, 20rem); align-items: start; gap: 1rem; }
+/* Give the artwork a stable shape while p5 is loading. */
+#sky { aspect-ratio: 16 / 9; overflow: hidden; border-radius: 0.8rem; background: #212c44; }
+/* Resize the p5 canvas visually without changing its coordinate system. */
+#sky canvas { display: block; width: 100% !important; height: auto !important; }
+/* Group the controls on a distinct, bordered surface. */
+.controls { background: #1b283b; padding: 1.25rem; border: 1px solid #405069; border-radius: 0.8rem; }
+/* Keep the panel heading near the connection status. */
+h2 { font-size: 1.15rem; margin: 0 0 0.35rem; }
+/* Display status with room for a wrapped message. */
+#status { margin: 0 0 0.75rem; color: #d0dbe9; overflow-wrap: anywhere; }
+/* Give every button a consistent control size. */
+button { width: 100%; min-height: 2.75rem; margin: 0 0 0.5rem; padding: 0.5rem 0.75rem; background: #26384e; color: #f7e8ce; border: 1px solid #64758e; border-radius: 0.4rem; font: inherit; cursor: pointer; }
+/* Emphasize the primary action. */
+#connect:not(:disabled) { background: #f5c887; border-color: #f5c887; color: #182333; font-weight: 700; }
+/* Show which controls are temporarily unavailable. */
+button:disabled { opacity: 0.5; cursor: default; }
+/* Highlight keyboard focus independently of hover. */
+:focus-visible { outline: 2px solid #ffc981; outline-offset: 3px; }
+/* Put each control label above its slider. */
+label { display: block; margin-top: 0.65rem; font-weight: 650; }
+/* Draw attention to the selected duty cycle. */
+output { float: right; color: #f5c887; }
+/* Let the full-width sliders use the beacon accent. */
+input[type="range"] { width: 100%; margin: 0.45rem 0; accent-color: #f5c887; }
+/* Align telemetry names with their readings. */
+dl { display: grid; grid-template-columns: 1fr auto; gap: 0.35rem 0.5rem; margin: 0.75rem 0 0; font-size: 0.85rem; }
+/* Align telemetry values and reserve even-width digits. */
+dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+/* Give the simulation its own area beneath the circuit values. */
+#preview-controls { margin-top: 1rem; border-top: 1px solid #405069; }
+/* Render connection instructions as secondary text. */
+.note { color: #d0dbe9; font-size: 0.9rem; }
+/* Stack the panel below the artwork on narrow screens. */
+@media (max-width: 720px) {
+  /* Let the scene and controls share the same width. */
+  .station { grid-template-columns: minmax(0, 1fr); }
+  /* Tighten the top spacing on a small screen. */
+  main { margin-top: 1.5rem; }
+}
