@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="description" content="A 3D-printed Pepe the Thinker that reads your aura from your breath and hands and tells your fortune." />
+<title>Final Project: The Aura Thinker · Runkai Zhang</title>
+<link href="style.css" rel="stylesheet" />
+</head>
+<body>
+<nav aria-label="Portfolio"><a href="index.html">← All assignments</a></nav>
+<header>
+<p class="eyebrow">HCDE 439 · Final Project</p>
+<h1>The Aura Thinker</h1>
+<p>A 3D-printed Pepe the Thinker that reads your aura from your breath and hands, and tells your fortune</p>
+<p>Runkai Zhang · <time datetime="2026-12-09">December 9, 2026</time></p>
+</header>
+<main><article>
+<h2>Overview</h2>
+<figure>
+<img src="projects/aura-thinker/final-photo.jpg" alt="The finished Aura Thinker on a table. A frosted orb sits in a round cradle on a dark gray base, next to a green 3D-printed Pepe in the Thinker pose on a dark rock. The LCD on the front reads Seek your aura, Step closer." width="1215" height="1600" />
+<figcaption>The finished Aura Thinker, waiting for someone to walk up.</figcaption>
+</figure>
+<figure>
+<video controls playsinline preload="metadata" poster="projects/aura-thinker/demo-poster.jpg" width="1280" height="720"><source src="projects/aura-thinker/demo.mp4" type="video/mp4" /></video>
+<figcaption>A one-minute demo. It notices me, I breathe on the orb, and I get RIZZLER +6700.</figcaption>
+</figure>
+<p>The Aura Thinker is Pepe posed as Rodin's <em>The Thinker</em>, sitting next to a glowing orb. You pick up the orb and breathe on it, and he gives you an aura score and a fortune. I made it for students in the middle of finals who need a short break and something to laugh at. Rodin's sculpture is about as serious as sculpture gets, and I liked the idea of giving a meme that same seriousness. Every reading comes from real sensor data and the logic is real, even though the meaning is completely made up.</p>
+<h3>How to use it</h3>
+<ol>
+<li>When nobody is around, the orb slowly breathes purple and the LCD says "Seek your aura?"</li>
+<li>Walk up within 40 cm. It chirps and asks you to pick up the orb.</li>
+<li>Hold the orb and breathe on the small sensor bead, like you are fogging up a mirror. The orb cycles through colors while a progress bar fills for 8 seconds.</li>
+<li>It plays a chime, the orb changes to your aura color, and the LCD shows your aura and scrolls your fortune.</li>
+<li>Put the orb back. The LCD says "Reading complete" until you step away, so the next person knows when to come up.</li>
+</ol>
+<h2>Technical implementation</h2>
+<h3>Bill of materials</h3>
+<table><thead><tr><th>Part</th><th>Quantity</th><th>Source</th><th>What it does</th></tr></thead><tbody>
+<tr><td>ELEGOO UNO R3 and USB cable</td><td>1</td><td>Kit</td><td>Runs everything, powered over USB</td></tr>
+<tr><td>HC-SR04 ultrasonic sensor</td><td>1</td><td>Kit</td><td>Input: approach and distance</td></tr>
+<tr><td>10 kΩ NTC thermistor</td><td>1</td><td>Kit</td><td>Input: breath warmth</td></tr>
+<tr><td>MPU-6500 accelerometer board</td><td>1</td><td>Kit</td><td>Input: hand steadiness and orb pickup</td></tr>
+<tr><td>RGB LED, common cathode</td><td>1</td><td>Kit</td><td>Output: orb color</td></tr>
+<tr><td>LCD1602</td><td>1</td><td>Kit</td><td>Output: aura name and fortune</td></tr>
+<tr><td>Passive buzzer</td><td>1</td><td>Kit</td><td>Output: chirp, hum, and chime</td></tr>
+<tr><td>330 Ω resistor</td><td>3</td><td>Kit</td><td>RGB LED current limiting</td></tr>
+<tr><td>10 kΩ, 1 kΩ, 100 Ω, 10 Ω resistors</td><td>1 each</td><td>Kit</td><td>Thermistor divider, transistor base, buzzer, LCD backlight</td></tr>
+<tr><td>10 kΩ potentiometer</td><td>1</td><td>Kit</td><td>LCD contrast</td></tr>
+<tr><td>PN2222 transistor and 1N4007 diode</td><td>1 each</td><td>Kit</td><td>Buzzer driver</td></tr>
+<tr><td>100 nF and 100 µF capacitors</td><td>3 and 1</td><td>Kit</td><td>A0 filter and 5 V decoupling</td></tr>
+<tr><td>Custom PCBs: UNO shield, LCD carrier, orb board</td><td>1 each</td><td>JLCPCB</td><td>Designed for this project, 5 of each ordered</td></tr>
+<tr><td>Pin headers and sockets, IDC connectors, 10-wire ribbon cable</td><td>1 set</td><td>Bought</td><td>Connects the three boards</td></tr>
+<tr><td>Female jumper wires</td><td>A few</td><td>Bought</td><td>Accelerometer and ultrasonic sensor</td></tr>
+<tr><td>M2 and M3 self-tapping screws</td><td>1 set</td><td>Bought</td><td>Holds the enclosure together</td></tr>
+<tr><td>Gray PLA, about 240 g</td><td>1 spool</td><td>3D printed</td><td>Base, panel, and orb cradle</td></tr>
+<tr><td>Clear PETG</td><td>1 spool</td><td>3D printed</td><td>Two orb halves</td></tr>
+<tr><td>Four colors of PLA, about 170 g</td><td>4 spools</td><td>3D printed</td><td>Pepe, including what the color changes use</td></tr>
+</tbody></table>
+
+<h3>Schematic</h3>
+<figure>
+<img src="projects/aura-thinker/schematic.png" alt="KiCad schematic in six blocks. The Arduino Uno connects to an HC-SR04 on D2 and D4, an RGB LED through three 330 ohm resistors on D6, D5 and D3, an LCD1602 on D12, D11, D10, D8, D7 and A1, a thermistor divider on A0, an accelerometer on A4 and A5, and a buzzer driven from D9 through a PN2222 transistor." width="2222" height="1571" />
+<figcaption>My schematic, made in KiCad. Wires with the same label are connected. <a href="projects/aura-thinker/aura_thinker.kicad_sch">KiCad file</a> · <a href="projects/aura-thinker/aura_thinker.pdf">PDF</a></figcaption>
+</figure>
+
+<p><strong>Thermistor.</strong> The thermistor and R4 (10 kΩ) make a voltage divider, so V<sub>A0</sub> = 5 V × 10k / (R<sub>T</sub> + 10k). At 25 °C the thermistor is also 10 kΩ, which gives 2.5 V. With its B value of 3950, its resistance drops about 4.4% per degree near 25 °C, so A0 goes up about 55 mV per °C. One ADC step is 5 V / 1024 = 4.9 mV, so 1 °C is only about 11 steps. That's why the code averages 8 readings each time, and C1 (100 nF) filters noise from the long ribbon.</p>
+<p><strong>RGB LED.</strong> Assuming a forward drop of 2.0 V for red and about 3.2 V for green and blue, the currents are (5 − 2.0) / 330 = 9.1 mA for red and (5 − 3.2) / 330 = 5.5 mA for the other two. All of these are under the Arduino's 20 mA per pin. D6, D5, and D3 are PWM pins, so the code can mix colors.</p>
+<p><strong>Buzzer.</strong> I didn't want D9 to power the buzzer's coil directly, so it switches a PN2222 instead. The base current is (5 − 0.7) / 1k = 4.3 mA. R6 (100 Ω) keeps the buzzer current under 5 V / 100 Ω = 50 mA, and the 1N4007 gives the coil's current somewhere to go when the transistor turns off.</p>
+<p><strong>LCD.</strong> It runs in 4-bit mode to save pins, so D0 to D3 are not connected. R/W is tied to ground because I only write to it.</p>
+<h3>Circuit</h3>
+<figure>
+<img src="projects/aura-thinker/parts-photo.jpg" alt="Parts on a desk: the open 3D-printed base, one orb half, the white round orb board, the UNO face down, the green shield, the LCD carrier, and the front panel with the LCD and ultrasonic sensor mounted on it." width="1600" height="1047" />
+<figcaption>The boards and printed parts before assembly. The white circle in the middle is the orb board, the green board on the right of the LCD panel is the shield, and the small green board below the panel is the LCD carrier.</figcaption>
+</figure>
+<figure>
+<img src="projects/aura-thinker/circuit-photo.jpg" alt="A hand holding the round orb board with its LED glowing blue. Wires connect it to the boards behind it, and the front panel's LCD shows live distance and temperature readings." width="1600" height="1341" />
+<figcaption>Testing the circuit before putting it in the base. The orb board is glowing blue, and the LCD is showing the sensor readings.</figcaption>
+</figure>
+
+<p>The circuit is on three boards that I designed and ordered. The shield plugs on top of the UNO and has the resistors, the buzzer driver, and the two ribbon connectors. The LCD carrier sits behind the LCD and also connects the ultrasonic sensor through a 10-wire ribbon. The orb board is a 72 mm circle held between the two halves of the orb, and an 8-wire ribbon connects it to the shield so you can pick it up. Its solder mask is white so it reflects the LED's light.</p>
+<h3>How the code works</h3>
+<p>The code is a state machine with five states: idle, notice, ponder, reveal, and done. It times almost everything with <code class="notranslate">millis()</code> instead of <code class="notranslate">delay()</code>, so it can fade the LED, play sound, scroll the LCD, and read the sensors at the same time.</p>
+<p>While you hold the orb, it records three things. <strong>Warmth</strong> is the highest temperature minus the starting temperature. I use the highest one because the heat from a breath fades quickly. <strong>Steadiness</strong> is how much the acceleration changes between samples taken 10 ms apart, and the first 1.5 seconds don't count because that's when you're still picking up the orb. <strong>Distance</strong> is the average of the ultrasonic readings, ignoring anything past 70 cm because that's probably the wall.</p>
+<p>Each one gets sorted into low, medium, or high. Warmth and steadiness pick one of nine auras, and distance picks one of three fortunes inside that aura, so there are 27 in total. Warmth and distance also pick the orb's color. A restless aura flickers, a wavering one pulses, and a steady one stays on.</p>
+<table><thead><tr><th>Warmth</th><th>Restless (25 mg or more)</th><th>Wavering (10 to 24 mg)</th><th>Steady (under 10 mg)</th></tr></thead><tbody>
+<tr><td>Cool, under 0.35 °C</td><td>COOKED -10000</td><td>NPC +0</td><td>NONCHALANT +5000</td></tr>
+<tr><td>Mild, 0.35 to 1.20 °C</td><td>CRASHOUT -7500</td><td>DELULU +1000</td><td>LOCKED IN +6000</td></tr>
+<tr><td>Fiery, 1.20 °C or more</td><td>PANIK -4000</td><td>RIZZLER +6700</td><td>MAIN CHAR +9001</td></tr>
+</tbody></table>
+
+<p>The fortunes and names are stored in flash with <code class="notranslate">PROGMEM</code> because the UNO only has 2 KB of RAM. I also couldn't use <code class="notranslate">tone()</code>, because it takes over Timer2 and that stops PWM on D3, which is the orb's blue. My <code class="notranslate">buzz()</code> function uses Timer1 on D9 instead.</p>
+<details><summary>The full code</summary>
+<pre class="notranslate"><code>// The Aura Thinker: full firmware.
+//
+// Idle -&gt; Notice (someone within 40 cm) -&gt; Pondering (they hold the orb for 8 s)
+// -&gt; Reveal (aura colour in the orb, chime, aura name + fortune on the LCD).
+//
+// Three readings, each sorted low / medium / high, pick one of 27 auras:
+//   warmth     = how much a breath warms the orb's thermistor (peak during the reading)
+//   steadiness = how much the orb shakes (accelerometer jitter)
+//   devotion   = how close the person leans in (ultrasonic)
+//
+// TUNING: every threshold is in the "Tuning" block below. Each reading prints a
+// line on Serial (115200 baud) with the raw numbers, so a few test readings
+// tell you where to put the boundaries. Send 'v' to stream live sensor values.
+//
+// Pins follow BUILD.md and the shield PCB. Same helpers as auracle_test.ino.
+
+#include &lt;Wire.h&gt;
+#include &lt;LiquidCrystal.h&gt;
+#include &lt;avr/pgmspace.h&gt;
+
+// Types used in function signatures go first: the Arduino IDE writes its own
+// function prototypes above the first function, so these must exist by then.
+struct Note { unsigned int hz; unsigned int ms; };
+enum ImuType { IMU_NONE, IMU_MPU6050, IMU_QMI8658 };
+enum State { IDLE, NOTICE, PONDER, REVEAL, DONE };
+
+// ================================================================ Tuning ===
+const int   NOTICE_CM        = 40;    // someone closer than this wakes it up
+const int   LEAVE_CM         = 70;    // farther than this counts as "walked away"
+const unsigned long READING_MS = 8000; // length of the pondering stage
+
+// Warmth: peak temperature rise (°C) while the visitor breathes on the thermistor bead.
+const float WARM_MILD        = 0.35;  // rise &gt;= this -&gt; mild
+const float WARM_FIERY       = 1.20;  // rise &gt;= this -&gt; fiery
+// Steadiness: mean change in |acceleration| between 10 ms samples, in mg.
+const int   JIT_WAVERING     = 10;    // jitter &gt;= this -&gt; wavering
+const int   JIT_RESTLESS     = 25;    // jitter &gt;= this -&gt; restless
+// Devotion: average distance (cm) while pondering. The sensor sees the torso, so holding
+// the orb reads 30-43 cm whatever the face does (9 readings, 2026-12-09).
+const int   DEVOTED_CM       = 36;    // closer than this -&gt; devoted
+const int   CURIOUS_CM       = 39;    // closer than this -&gt; curious, else distant
+// Orb pick-up / set-down detection.
+// Both must last LIFT_HOLD_MS: a bump or table vibration is over in well under that.
+const int   LIFT_TILT_MG     = 250;   // |a - a_at_rest| above this = picked up
+const int   LIFT_JIT_MG      = 60;    // or this much jitter
+const unsigned long LIFT_HOLD_MS = 400;
+const int   STILL_JIT_MG     = 6;     // below this for STILL_MS = set down
+const unsigned long STILL_MS = 1500;
+const unsigned long REVEAL_MIN_MS = 12000;  // fortune stays at least this long and one full scroll, then ends once the orb is set down
+const unsigned long REVEAL_MAX_MS = 45000;  // ...or after this regardless
+// "Reading complete" screen: waits for the visitor to step away before inviting the next one.
+const unsigned long DONE_MIN_MS = 3000;
+const unsigned long DONE_MAX_MS = 20000;    // fallback if someone lingers or the sensor sees a wall
+
+// ================================================================== Pins ===
+const byte PIN_TRIG = 2, PIN_ECHO = 4;
+const byte PIN_R = 6, PIN_G = 5, PIN_B = 3;   // common-cathode RGB in the orb
+const byte PIN_BUZZ = 9;                      // PN2222 base; Timer1 OC1A
+const byte PIN_THERM = A0;                    // 5V -&gt; NTC -&gt; A0 -&gt; 10k -&gt; GND
+LiquidCrystal lcd(12, 11, 10, 8, 7, A1);      // RS, E, D4, D5, D6, D7
+
+// ============================================================== Fortunes ===
+// Index = warmth * 9 + steadiness * 3 + devotion
+//   warmth:     0 cool, 1 mild, 2 fiery
+//   steadiness: 0 restless, 1 wavering, 2 serene
+//   devotion:   0 distant, 1 curious, 2 devoted
+// Stored in flash (PROGMEM): the UNO only has 2 KB of RAM.
+const char F00[] PROGMEM = "Standing back won't help. The orb saw everything.";
+const char F01[] PROGMEM = "Chat, they're cooked. Even the orb felt that.";
+const char F02[] PROGMEM = "Why are you this close? You're still cooked.";
+const char F03[] PROGMEM = "You loaded in but forgot to spawn a personality.";
+const char F04[] PROGMEM = "You have 3 voice lines and one is 'fr'.";
+const char F05[] PROGMEM = "Side quest unlocked: say hi to a classmate.";
+const char F06[] PROGMEM = "Standing way back there. So mysterious. So alone.";
+const char F07[] PROGMEM = "Too chill. Check if you have a pulse.";
+const char F08[] PROGMEM = "You leaned in. Not very nonchalant of you.";
+const char F09[] PROGMEM = "Pepe is staying over here. You seem stressed.";
+const char F10[] PROGMEM = "One Canvas notification away from the villain arc.";
+const char F11[] PROGMEM = "Put the orb down. Drink water. Do not hit send.";
+const char F12[] PROGMEM = "Delulu from a safe distance is still delulu.";
+const char F13[] PROGMEM = "You'll start it tonight. Sure you will, king.";
+const char F14[] PROGMEM = "You leaned in like it likes you back. It's an orb.";
+const char F15[] PROGMEM = "Locked in from the back row. Respect.";
+const char F16[] PROGMEM = "Bro is locked in. Wrong assignment, but locked in.";
+const char F17[] PROGMEM = "You're so locked in you forgot this is a toy.";
+const char F18[] PROGMEM = "Panik. You're scared of a ball. It's 3D printed.";
+const char F19[] PROGMEM = "Sweaty and shaking. Did you save before closing?";
+const char F20[] PROGMEM = "Panik. The demo is live and so is the bug.";
+const char F21[] PROGMEM = "Rizz detected, but the signal is weak from there.";
+const char F22[] PROGMEM = "Your aura is 6-7. The orb did the hand thing.";
+const char F23[] PROGMEM = "You could rizz an extension out of any professor.";
+const char F24[] PROGMEM = "Main character, but filmed from really far away.";
+const char F25[] PROGMEM = "It's over 9000. The orb is blushing.";
+const char F26[] PROGMEM = "Max aura. Pepe has nothing left to teach you.";
+const char *const FORTUNES[27] PROGMEM = {
+  F00, F01, F02, F03, F04, F05, F06, F07, F08, F09, F10, F11, F12, F13,
+  F14, F15, F16, F17, F18, F19, F20, F21, F22, F23, F24, F25, F26};
+
+// Aura type and score, shown on LCD line 1. Index = warmth * 3 + steadiness.
+// 16 characters at most: the width of the LCD.
+const char AURA_NAMES[9][17] PROGMEM = {
+  "COOKED -10000",     // cool, restless
+  "NPC +0",            // cool, wavering
+  "NONCHALANT +5000",  // cool, serene
+  "CRASHOUT -7500",    // mild, restless
+  "DELULU +1000",      // mild, wavering
+  "LOCKED IN +6000",   // mild, serene
+  "PANIK -4000",       // fiery, restless
+  "RIZZLER +6700",     // fiery, wavering
+  "MAIN CHAR +9001",   // fiery, serene
+};
+// Orb colour = warmth x devotion.
+const byte COLOUR_RGB[3][3][3] = {
+  {{0, 170, 150}, {0, 110, 255}, {50, 0, 255}},
+  {{110, 170, 0}, {70, 255, 70}, {0, 255, 110}},
+  {{255, 100, 0}, {255, 0, 80}, {255, 55, 25}}};
+
+// ================================================================ Buzzer ===
+// tone() would use Timer2 and stop PWM on D3 (the orb's blue). D9 is Timer1's
+// output pin, so square waves come from Timer1 instead.
+void buzzOff() {
+  TCCR1A = 0;
+  TCCR1B = 0;
+  digitalWrite(PIN_BUZZ, LOW);
+}
+
+void buzz(unsigned int hz) {
+  if (hz &lt; 31) { buzzOff(); return; }
+  TCCR1A = _BV(COM1A0);                 // toggle D9 on compare match
+  TCCR1B = _BV(WGM12) | _BV(CS11);      // CTC, 16 MHz / 8
+  OCR1A = (unsigned int)(1000000UL / hz) - 1;
+  TCNT1 = 0;
+}
+
+// A tiny non-blocking sequencer: a list of {Hz, ms} steps (Hz 0 = silence).
+const Note *seq = nullptr;
+byte seqLen = 0, seqPos = 0;
+bool seqLoop = false;
+unsigned long seqAt = 0;
+Note revealNotes[6];
+
+void play(const Note *notes, byte n, bool loopIt) {
+  seq = notes; seqLen = n; seqPos = 0; seqLoop = loopIt; seqAt = millis();
+  buzz(seq[0].hz);
+}
+
+void stopSound() { seq = nullptr; buzzOff(); }
+
+void updateSound() {
+  if (!seq) return;
+  if (millis() - seqAt &lt; seq[seqPos].ms) return;
+  seqAt = millis();
+  if (++seqPos &gt;= seqLen) {
+    if (!seqLoop) { stopSound(); return; }
+    seqPos = 0;
+  }
+  buzz(seq[seqPos].hz);
+}
+
+const Note CHIRP[] = {{880, 60}, {0, 40}, {1320, 90}};
+const Note HUM[] = {{165, 90}, {0, 110}, {165, 90}, {0, 900}};   // a slow heartbeat
+const Note GOODBYE[] = {{660, 90}, {0, 40}, {440, 140}};
+
+// =============================================================== RGB LED ===
+void orb(int r, int g, int b) {
+  analogWrite(PIN_R, constrain(r, 0, 255));
+  analogWrite(PIN_G, constrain(g, 0, 255));
+  analogWrite(PIN_B, constrain(b, 0, 255));
+}
+
+// Hue 0-1535 around the colour wheel -&gt; full-brightness RGB.
+void hueToRgb(unsigned int h, int &amp;r, int &amp;g, int &amp;b) {
+  h %= 1536;
+  byte x = h &amp; 255;
+  switch (h &gt;&gt; 8) {
+    case 0: r = 255; g = x; b = 0; break;
+    case 1: r = 255 - x; g = 255; b = 0; break;
+    case 2: r = 0; g = 255; b = x; break;
+    case 3: r = 0; g = 255 - x; b = 255; break;
+    case 4: r = x; g = 0; b = 255; break;
+    default: r = 255; g = 0; b = 255 - x; break;
+  }
+}
+
+// =============================================================== Sensors ===
+int readDistanceCm() {
+  digitalWrite(PIN_TRIG, LOW);
+  delayMicroseconds(2);
+  digitalWrite(PIN_TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(PIN_TRIG, LOW);
+  unsigned long us = pulseIn(PIN_ECHO, HIGH, 25000UL);
+  return us ? (int)(us / 58UL) : 999;
+}
+
+// Kit thermistor MF52D-103F-3950: 10 kΩ at 25 °C, B = 3950, on the high side.
+float readCelsius() {
+  long sum = 0;
+  for (byte i = 0; i &lt; 8; i++) sum += analogRead(PIN_THERM);
+  float adc = sum / 8.0;
+  if (adc &lt; 2 || adc &gt; 1021) return NAN;
+  float rNtc = 10000.0 * (1023.0 / adc - 1.0);
+  return 1.0 / (1.0 / 298.15 + log(rNtc / 10000.0) / 3950.0) - 273.15;
+}
+
+// GY-521 (MPU-6050) or QMI8658, whichever the kit shipped; both at ±4 g.
+ImuType imuType = IMU_NONE;
+byte imuAddr = 0;
+byte imuWhoAmI = 0;
+
+bool i2cRead(byte addr, byte reg, byte *buf, byte n) {
+  Wire.beginTransmission(addr);
+  Wire.write(reg);
+  if (Wire.endTransmission(false) != 0) return false;
+  if (Wire.requestFrom(addr, n) != n) return false;
+  for (byte i = 0; i &lt; n; i++) buf[i] = Wire.read();
+  return true;
+}
+
+void i2cWrite(byte addr, byte reg, byte val) {
+  Wire.beginTransmission(addr);
+  Wire.write(reg);
+  Wire.write(val);
+  Wire.endTransmission();
+}
+
+bool i2cPresent(byte addr) {
+  Wire.beginTransmission(addr);
+  return Wire.endTransmission() == 0;
+}
+
+void imuBegin() {
+  byte id;
+  const byte mpuAddrs[] = {0x68, 0x69};
+  for (byte a : mpuAddrs) {
+    // Any InvenSense chip at 0x68/0x69 shares this accel register map: MPU-6050 (0x68),
+    // MPU-6500 (0x70), MPU-9250 (0x71), MPU-9255 (0x73) and clones (0x72, 0x98, ...).
+    if (i2cPresent(a) &amp;&amp; i2cRead(a, 0x75, &amp;id, 1)) {
+      imuWhoAmI = id;
+      imuType = IMU_MPU6050; imuAddr = a;
+      i2cWrite(a, 0x6B, 0x00);   // wake
+      i2cWrite(a, 0x1C, 0x08);   // ±4 g
+      i2cWrite(a, 0x1A, 0x03);   // 44 Hz low-pass
+      return;
+    }
+  }
+  const byte qmiAddrs[] = {0x6B, 0x6A};
+  for (byte a : qmiAddrs) {
+    if (i2cPresent(a) &amp;&amp; i2cRead(a, 0x00, &amp;id, 1) &amp;&amp; id == 0x05) {
+      imuType = IMU_QMI8658; imuAddr = a;
+      i2cWrite(a, 0x60, 0xB0);   // reset
+      delay(20);
+      i2cWrite(a, 0x02, 0x40);   // auto-increment, little endian
+      i2cWrite(a, 0x03, 0x15);   // accel ±4 g, ~250 Hz
+      i2cWrite(a, 0x08, 0x01);   // accel on
+      delay(20);
+      return;
+    }
+  }
+}
+
+bool imuRead(int &amp;ax, int &amp;ay, int &amp;az) {
+  byte b[6];
+  long x, y, z;
+  if (imuType == IMU_MPU6050) {
+    if (!i2cRead(imuAddr, 0x3B, b, 6)) return false;
+    x = (int16_t)(b[0] &lt;&lt; 8 | b[1]); y = (int16_t)(b[2] &lt;&lt; 8 | b[3]); z = (int16_t)(b[4] &lt;&lt; 8 | b[5]);
+  } else if (imuType == IMU_QMI8658) {
+    if (!i2cRead(imuAddr, 0x35, b, 6)) return false;
+    x = (int16_t)(b[1] &lt;&lt; 8 | b[0]); y = (int16_t)(b[3] &lt;&lt; 8 | b[2]); z = (int16_t)(b[5] &lt;&lt; 8 | b[4]);
+  } else {
+    return false;
+  }
+  ax = x * 1000L / 8192; ay = y * 1000L / 8192; az = z * 1000L / 8192;
+  return true;
+}
+
+// ---- motion tracking, updated every 10 ms ---------------------------------
+int restX = 0, restY = 0, restZ = 1000;   // slowly-tracked "at rest" vector
+long lastMag = -1;
+int jitterEma = 0;        // smoothed jitter, mg (x1)
+int tiltDev = 0;          // |a - rest|, mg
+unsigned long stillSince = 0;
+bool imuOk = false;
+// accumulators for the current reading
+unsigned long jitSum = 0, jitN = 0;
+
+void updateMotion(bool trackRest) {
+  int ax, ay, az;
+  static byte fails = 0;
+  imuOk = imuRead(ax, ay, az);
+  if (!imuOk) {
+    // A loose contact can leave the sensor silent; after 50 misses (~0.5 s) re-run its setup.
+    if (imuType != IMU_NONE &amp;&amp; ++fails &gt;= 50) { fails = 0; imuBegin(); }
+    return;
+  }
+  fails = 0;
+  long mag = (long)sqrt((float)ax * ax + (float)ay * ay + (float)az * az);
+  if (lastMag &gt;= 0) {
+    int d = (int)labs(mag - lastMag);
+    jitterEma += (d - jitterEma) / 4;      // ~40 ms smoothing
+    jitSum += d; jitN++;
+  }
+  lastMag = mag;
+  if (trackRest) {                          // follow slow drift while it sits still
+    restX += (ax - restX) / 16; restY += (ay - restY) / 16; restZ += (az - restZ) / 16;
+  }
+  long dx = ax - restX, dy = ay - restY, dz = az - restZ;
+  tiltDev = (int)sqrt((float)(dx * dx + dy * dy + dz * dz));
+  if (jitterEma &gt; STILL_JIT_MG) stillSince = millis();
+}
+
+bool orbStill()  { return !imuOk || millis() - stillSince &gt; STILL_MS; }
+// Lifted = shaking, or tilted away from rest while still moving. A tilted orb
+// that has gone still (set back down crooked) is not "lifted"; its new
+// position becomes the rest position.
+bool liftRaw() { return imuOk &amp;&amp; (jitterEma &gt; LIFT_JIT_MG || (tiltDev &gt; LIFT_TILT_MG &amp;&amp; !orbStill())); }
+unsigned long liftSince = 0;   // when liftRaw() last became true (0 = not now)
+bool orbLifted() { return liftSince &amp;&amp; millis() - liftSince &gt;= LIFT_HOLD_MS; }
+
+// ================================================================== LCD ====
+void lcdLine(byte row, const char *text) {
+  char buf[17];
+  snprintf(buf, sizeof buf, "%-16s", text);
+  lcd.setCursor(0, row);
+  lcd.print(buf);
+}
+
+// Scrolls a PROGMEM fortune across row 1.
+const char *scrollText = nullptr;
+int scrollPos = 0, scrollLen = 0;
+unsigned long scrollAt = 0;
+bool scrolledOnce = false;   // the whole fortune has gone past at least once
+
+void startScroll(const char *pgm) {
+  scrollText = pgm; scrollLen = strlen_P(pgm); scrollPos = -6; scrollAt = 0; scrolledOnce = false;
+}
+
+void updateScroll() {
+  if (!scrollText || millis() - scrollAt &lt; 320) return;
+  scrollAt = millis();
+  char buf[17];
+  for (int i = 0; i &lt; 16; i++) {
+    int k = scrollPos + i;
+    buf[i] = (k &gt;= 0 &amp;&amp; k &lt; scrollLen) ? (char)pgm_read_byte(scrollText + k) : ' ';
+  }
+  buf[16] = 0;
+  lcd.setCursor(0, 1);
+  lcd.print(buf);
+  if (++scrollPos &gt; scrollLen + 4) { scrollPos = -14; scrolledOnce = true; }   // loop with a gap
+}
+
+// ================================================================ States ===
+State state = IDLE;
+unsigned long stateAt = 0;
+int dist = 999;
+unsigned long lastDistAt = 0, nearSince = 0, farSince = 0;
+
+// reading results
+float tStart = NAN, tPeak = NAN;   // warmest moment of the reading: breath heat fades fast
+long distSum = 0; int distN = 0;   // echoes off the visitor (within LEAVE_CM)
+int pings = 0;                     // all pings, including ones that missed the visitor
+byte warmth = 1, steady = 1, devotion = 1;
+char auraName[17];
+bool liveStream = false;
+
+void enter(State s) {
+  state = s;
+  stateAt = millis();
+  scrollText = nullptr;
+  switch (s) {
+    case IDLE:
+      lcdLine(0, "Seek your aura?");
+      lcdLine(1, "Step closer...");
+      break;
+    case NOTICE:
+      play(CHIRP, 3, false);
+      lcdLine(0, "Hm? A visitor.");
+      lcdLine(1, imuType == IMU_NONE ? "Hold the orb..." : "Pick up the orb");
+      break;
+    case PONDER:
+      play(HUM, 4, true);
+      lcdLine(0, "Breathe on me...");
+      lcdLine(1, "");
+      tStart = readCelsius();
+      tPeak = tStart;
+      distSum = 0; distN = 0; pings = 0;
+      jitSum = 0; jitN = 0;
+      break;
+    case REVEAL:
+      break;
+    case DONE:
+      play(GOODBYE, 3, false);
+      lcdLine(0, "Reading complete");
+      lcdLine(1, "Thank you! Next?");
+      break;
+  }
+}
+
+byte level(float v, float mid, float high) { return v &gt;= high ? 2 : (v &gt;= mid ? 1 : 0); }
+
+void finishReading() {
+  float rise = isnan(tStart) ? NAN : tPeak - tStart;
+  // Jitter: from the accelerometer; without one, fall back to ultrasonic wobble.
+  int jitter = jitN ? (int)(jitSum / jitN) : -1;
+  int avgDist = distN ? (int)(distSum / distN) : 999;
+
+  warmth   = isnan(rise) ? 1 : level(rise, WARM_MILD, WARM_FIERY);
+  byte shake = jitter &lt; 0 ? 1 : level(jitter, JIT_WAVERING, JIT_RESTLESS);  // 0 calm .. 2 shaky
+  steady   = 2 - shake;                                   // 0 restless .. 2 serene
+  devotion = avgDist &lt; DEVOTED_CM ? 2 : (avgDist &lt; CURIOUS_CM ? 1 : 0);
+
+  strcpy_P(auraName, AURA_NAMES[warmth * 3 + steady]);
+
+  Serial.print(F("READING rise_C=")); Serial.print(rise, 2);
+  Serial.print(F(" jitter_mg=")); Serial.print(jitter);
+  Serial.print(F(" avg_cm=")); Serial.print(avgDist);
+  Serial.print(F(" hits=")); Serial.print(distN); Serial.print('/'); Serial.print(pings);
+  Serial.print(F(" -&gt; warmth=")); Serial.print(warmth);
+  Serial.print(F(" steady=")); Serial.print(steady);
+  Serial.print(F(" devotion=")); Serial.print(devotion);
+  Serial.print(F("  ")); Serial.println(auraName);
+
+  // Reveal chime: an arpeggio, higher for devoted, with a wobble for restless.
+  unsigned int base = devotion == 2 ? 784 : (devotion == 1 ? 659 : 523);
+  revealNotes[0] = {base, 140};
+  revealNotes[1] = {(unsigned int)(base * 5UL / 4), 140};
+  revealNotes[2] = {(unsigned int)(base * 3UL / 2), 140};
+  revealNotes[3] = {steady == 0 ? (unsigned int)(base * 3UL / 2 + 40) : 0, steady == 0 ? 60 : 30};
+  revealNotes[4] = {(unsigned int)(base * 2UL), 420};
+  revealNotes[5] = {0, 10};
+  enter(REVEAL);
+  play(revealNotes, 6, false);
+  lcdLine(0, auraName);
+  lcdLine(1, "");
+  startScroll((const char *)pgm_read_ptr(&amp;FORTUNES[warmth * 9 + steady * 3 + devotion]));
+}
+
+// =============================================================== Animate ===
+void animateOrb() {
+  unsigned long t = millis();
+  int r, g, b;
+  switch (state) {
+    case IDLE: {             // slow purple breathing
+      float k = (1 - cos(t * 2 * PI / 4000.0)) / 2;
+      orb(90 * k + 5, 0, 200 * k + 10);
+      break;
+    }
+    case NOTICE: {           // brighter, faster breathing
+      float k = (1 - cos(t * 2 * PI / 1500.0)) / 2;
+      orb(150 * k + 40, 40 * k, 255 * k + 60);
+      break;
+    }
+    case PONDER: {           // swirl round the colour wheel
+      hueToRgb((t / 2) % 1536, r, g, b);
+      orb(r, g, b);
+      break;
+    }
+    case REVEAL: {
+      const byte *c = COLOUR_RGB[warmth][devotion];
+      float bright = devotion == 2 ? 1.0 : (devotion == 1 ? 0.75 : 0.45);
+      if (steady == 0) bright *= 0.55 + random(45) / 100.0;                     // restless: flicker
+      else if (steady == 1) bright *= 0.7 + 0.3 * (1 + sin(t * 2 * PI / 1800.0)) / 2;  // wavering: pulse
+      orb(c[0] * bright, c[1] * bright, c[2] * bright);                          // serene: steady
+      break;
+    }
+    case DONE: {             // the aura fades to a dim glow
+      const byte *c = COLOUR_RGB[warmth][devotion];
+      float k = max(0.08, 1.0 - (t - stateAt) / 3000.0);
+      orb(c[0] * k, c[1] * k, c[2] * k);
+      break;
+    }
+  }
+}
+
+// ================================================================= Setup ===
+void setup() {
+  Serial.begin(115200);
+  pinMode(PIN_TRIG, OUTPUT);
+  pinMode(PIN_ECHO, INPUT);
+  pinMode(PIN_R, OUTPUT); pinMode(PIN_G, OUTPUT); pinMode(PIN_B, OUTPUT);
+  pinMode(PIN_BUZZ, OUTPUT); digitalWrite(PIN_BUZZ, LOW);
+  randomSeed(analogRead(A2));
+
+  lcd.begin(16, 2);
+  lcdLine(0, "The Aura Thinker");
+  lcdLine(1, "waking up...");
+
+  Wire.begin();
+  Wire.setClock(100000);       // conservative for the ~50 cm tether
+  Wire.setWireTimeout(3000, true);
+  imuBegin();
+  Serial.println(F("\nThe Aura Thinker"));
+  Serial.print(F("IMU: "));
+  Serial.println(imuType == IMU_MPU6050 ? F("MPU-6050") : imuType == IMU_QMI8658 ? F("QMI8658") : F("none (pick-up detection off)"));
+  Serial.print(F("Orb temperature: ")); Serial.println(readCelsius(), 1);
+  Serial.println(F("Send 'v' to toggle live values."));
+
+  // Learn the orb's resting orientation.
+  for (int i = 0; i &lt; 60; i++) { updateMotion(false); delay(10); }
+  int ax, ay, az;
+  if (imuRead(ax, ay, az)) { restX = ax; restY = ay; restZ = az; }
+  delay(600);
+  enter(IDLE);
+}
+
+// ================================================================== Loop ===
+void loop() {
+  static unsigned long motionAt = 0, liveAt = 0;
+  unsigned long now = millis();
+
+  if (Serial.available() &amp;&amp; Serial.read() == 'v') liveStream = !liveStream;
+
+  if (now - motionAt &gt;= 10) {
+    motionAt = now;
+    updateMotion((state == IDLE || state == NOTICE || state == DONE) &amp;&amp; orbStill());
+    if (liftRaw()) { if (!liftSince) liftSince = now; } else liftSince = 0;
+    if (state == PONDER) {
+      // reading continues; the first 1.5 s include the pick-up itself, so drop it
+      if (now - stateAt &lt; 1500) { jitSum = 0; jitN = 0; }
+    }
+  }
+
+  if (now - lastDistAt &gt;= 70) {
+    lastDistAt = now;
+    dist = readDistanceCm();
+    if (dist &lt; NOTICE_CM) { if (!nearSince) nearSince = now; } else nearSince = 0;
+    if (dist &gt; LEAVE_CM) { if (!farSince) farSince = now; } else farSince = 0;
+    if (state == PONDER) {
+      pings++;
+      // a ping that misses the visitor hits the wall behind; averaging it in reads "far"
+      if (dist &lt;= LEAVE_CM) { distSum += dist; distN++; }
+    }
+  }
+
+  if (liveStream &amp;&amp; now - liveAt &gt;= 250) {
+    liveAt = now;
+    Serial.print(F("live dist=")); Serial.print(dist);
+    Serial.print(F(" temp=")); Serial.print(readCelsius(), 2);
+    Serial.print(F(" jitter=")); Serial.print(jitterEma);
+    Serial.print(F(" tilt=")); Serial.print(tiltDev);
+    Serial.print(F(" lifted=")); Serial.println(orbLifted());
+  }
+
+  switch (state) {
+    case IDLE:
+      if (nearSince &amp;&amp; now - nearSince &gt; 300) enter(NOTICE);
+      else if (orbLifted()) enter(NOTICE);          // picked up without walking past the sensor
+      break;
+
+    case NOTICE:
+      if (imuType == IMU_NONE ? now - stateAt &gt; 3000 : orbLifted()) enter(PONDER);
+      else if (farSince &amp;&amp; now - farSince &gt; 5000) enter(IDLE);
+      else if (now - stateAt &gt; 30000) enter(IDLE);
+      break;
+
+    case PONDER: {
+      static unsigned long tempAt = 0;
+      if (now - tempAt &gt;= 100) {
+        tempAt = now;
+        float t = readCelsius();
+        if (t &gt; tPeak) tPeak = t;      // false if the reading is NAN
+      }
+      // progress bar on row 1 after the first second
+      static byte lastBars = 255;
+      unsigned long el = now - stateAt;
+      byte bars = (byte)min(16UL, el * 16 / READING_MS);
+      if (el &gt; 1000 &amp;&amp; bars != lastBars) {
+        lastBars = bars;
+        char buf[17];
+        for (byte i = 0; i &lt; 16; i++) buf[i] = i &lt; bars ? (char)0xFF : '.';
+        buf[16] = 0;
+        lcd.setCursor(0, 1);
+        lcd.print(buf);
+      }
+      if (el &gt;= READING_MS) { lastBars = 255; finishReading(); }
+      break;
+    }
+
+    case REVEAL: {
+      unsigned long el = now - stateAt;
+      updateScroll();
+      if ((el &gt; REVEAL_MIN_MS &amp;&amp; scrolledOnce &amp;&amp; orbStill()) || el &gt; REVEAL_MAX_MS) enter(DONE);
+      break;
+    }
+
+    case DONE: {
+      unsigned long el = now - stateAt;
+      bool gone = farSince &amp;&amp; now - farSince &gt; 2000;
+      if ((el &gt; DONE_MIN_MS &amp;&amp; gone &amp;&amp; orbStill()) || el &gt; DONE_MAX_MS) {
+        // re-learn the resting orientation now that the orb is back in its cradle
+        int ax, ay, az;
+        if (imuRead(ax, ay, az)) { restX = ax; restY = ay; restZ = az; }
+        liftSince = 0;
+        enter(IDLE);
+      }
+      break;
+    }
+  }
+
+  updateSound();
+  animateOrb();
+}
+</code></pre>
+</details>
+<p><a href="projects/aura-thinker/auracle.ino">Download auracle.ino</a></p>
+<h2>Enclosure</h2>
+<figure>
+<img src="projects/aura-thinker/cad-assembly.png" alt="CAD model of the dark base with an LCD and ultrasonic sensor on the front, a purple orb in a round cradle on the left, and green Pepe the Thinker on the right." width="1400" height="1000" />
+<figcaption>My CAD model. The base, front panel, cradle, and orb are my design. The figure is <a href='https://www.printables.com/model/1113784-pepe-the-thinker'>Pepe the Thinker</a> by Gabe Talbott, licensed <a href='https://creativecommons.org/licenses/by-sa/4.0/'>CC BY-SA 4.0</a>.</figcaption>
+</figure>
+
+<p>The LCD and ultrasonic sensor fit into the front panel, the buzzer is under some small holes on top, and the UNO is screwed to the base plate. The orb is clear PETG so the LED shows through, with a small hole for the thermistor bead.</p>
+<h2>Process</h2>
+<p>My <a href="final-proposal.html">proposal</a> used a breadboard inside the base. I switched to custom boards because the orb gets picked up over and over, and I didn't trust loose jumper wires to survive that. The boards, the base, and the orb all get their sizes from one settings file, so if I changed a measurement, the boards and the prints both changed with it.</p>
+<figure>
+<img src="projects/aura-thinker/cad-internals.png" alt="CAD view of the inside from behind, showing the UNO and shield on the base plate, the LCD carrier on the front panel, and the round orb board sitting in the lower half of the orb." width="1400" height="1000" />
+<figcaption>The inside, from behind. I checked that all the parts fit in CAD before ordering and printing.</figcaption>
+</figure>
+
+<h3>Getting the parts to fit</h3>
+<p>I didn't have calipers, so I printed small test pieces before the real parts. It took three tries for the ultrasonic sensor's holes, from 17.0 mm to 16.7 mm to 16.3 mm, and the buzzer's sleeve went from 12.4 mm to 12.2 mm. My first base print still failed because I printed it the wrong way up, so the screw posts started in mid-air. I printed it again upside down and it worked.</p>
+<h3>Getting the circuit to work</h3>
+<p>I tested everything on my desk before putting it in the base, which was good because three things were broken. The first LCD ribbon was crimped badly, some of my solder joints on the 16-pin socket were cracked, and the accelerometer had a bad ground connection that reset it every time it woke up. They all would have been much harder to find once the base was closed.</p>
+<h3>Warm hands didn't work</h3>
+<p>My original idea was that the orb would feel how warm your hands are. When I held it, the temperature barely changed, but breathing on it changed it a lot. My proposal already had breath as the backup plan, with a DHT11, but the thermistor turned out to be enough by itself. I logged six readings to pick the cutoffs:</p>
+<table><thead><tr><th>Test</th><th>First try</th><th>Second try</th></tr></thead><tbody>
+<tr><td>No breath</td><td>+0.13 °C</td><td>+0.12 °C</td></tr>
+<tr><td>Light breath</td><td>+1.29 °C</td><td>+0.78 °C</td></tr>
+<tr><td>Big breath</td><td>+2.52 °C</td><td>+1.14 °C</td></tr>
+</tbody></table>
+
+<p>No breath is clearly different, but the light and big breaths overlap. I set the cutoffs at 0.35 and 1.20 °C, so it can tell if you breathed on it, but mild and fiery are less reliable.</p>
+<h3>Distance didn't work the way I thought</h3>
+<p>I wanted to reward people for leaning in, but it kept saying I was far away when I was close. I first thought the sensor was missing some readings, so I logged how many it got, and it got 114 out of 114. The real problem was that it sees your body instead of your face, so holding the orb always reads about 30 to 43 cm. I moved the cutoffs to 36 and 39 cm. That's a narrow range, so it's the least accurate of the three, and it only changes the fortune and the color instead of the whole aura.</p>
+<h3>Small fixes from testing it</h3>
+<p>At first, bumping the table counted as picking up the orb, so now it has to move for 400 ms before it counts. The fortune sometimes ended before you could read it, so it now waits until it has scrolled all the way through once. I also added the "Reading complete" screen, because it wasn't clear when one person's turn was over.</p>
+<h2>What I learned</h2>
+<p>The biggest thing I learned is to check what a sensor really measures before designing around it. "Warm hands" and "leaning in" sounded obvious in my proposal, and both were wrong, and I only found out once everything was built. If I did this again, I would test each sensor with a few people in the first week. I also wonder how much the accuracy matters here.</p>
+<p>I also learned to make sure I have the exact components before I design a PCB around them. I designed the orb board for a GY-521 accelerometer because that's what the kit's tutorial uses, but my kit came with a slightly different board, an MPU-9250. That was my mistake, because I could have just opened the box and checked. I had to connect it with jumper wires instead of plugging it straight into the orb board, and one of those connections turned out to be the bad ground I had to track down later. Next time I will have every part in front of me before I order a board.</p>
+<h2>References</h2>
+<ul>
+<li><a href="https://www.printables.com/model/1113784-pepe-the-thinker">Pepe the Thinker</a> by Gabe Talbott, CC BY-SA 4.0</li>
+<li><a href="https://docs.arduino.cc/libraries/liquidcrystal/">Arduino LiquidCrystal library</a></li>
+<li><a href="https://www.kicad.org/">KiCad</a> and <a href="https://github.com/gumyr/build123d">build123d</a></li>
+</ul>
+</article></main>
+<footer><a href="index.html">Back to the portfolio</a> · <a href="https://github.com/runkaiz/hcde439">Source on GitHub</a></footer>
+</body>
+</html>
